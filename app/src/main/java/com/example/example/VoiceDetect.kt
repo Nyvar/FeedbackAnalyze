@@ -11,10 +11,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Mic
-import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -33,7 +29,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.random.Random
 
-class MainActivity : ComponentActivity() {
+class VoiceDetect : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -129,7 +125,7 @@ fun VoiceScreen(
         label = "glowOuter"
     )
 
-    // Pre-generate 3000 dense blue particles tailored for light background and fluid wave animation
+    // Pre-generate 8500 dense blue particles tailored for light background and fluid wave animation
     val particles = remember {
         val random = Random(42)
         val particleColors = listOf(
@@ -158,7 +154,7 @@ fun VoiceScreen(
             .fillMaxSize()
             .background(Color(0xFFF4F7FC))
     ) {
-        // 1. Top Header Bar with "A U R A" Title and Close "X" Button in Right Corner
+        // 1. Top Header Bar with Title and Close "X" Button in Right Corner
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -300,5 +296,3 @@ fun VoiceScreenPreview() {
         VoiceScreen()
     }
 }
-
-
