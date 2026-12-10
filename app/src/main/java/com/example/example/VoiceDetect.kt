@@ -1,52 +1,52 @@
-package com.example.example
+package com.example.example // Defines the package name for the source file
 
-import android.os.Bundle
-import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.*
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.example.example.ui.theme.ExampleTheme
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.sin
-import kotlin.random.Random
+import android.os.Bundle // Imports Bundle for activity lifecycle state
+import androidx.activity.ComponentActivity // Base class for Jetpack Compose activities
+import androidx.activity.compose.setContent // Extension function to set Compose content
+import androidx.activity.enableEdgeToEdge // Enables edge-to-edge system window display
+import androidx.compose.animation.animateColorAsState // Animates color changes smoothly
+import androidx.compose.animation.core.* // Imports core animation builders like tween and spring
+import androidx.compose.foundation.Canvas // Composable for custom 2D drawing
+import androidx.compose.foundation.background // Modifier to set background color or brush
+import androidx.compose.foundation.layout.* // Imports layout modifiers like fillMaxSize and padding
+import androidx.compose.foundation.shape.CircleShape // Defines circular clipping shapes
+import androidx.compose.foundation.shape.RoundedCornerShape // Defines rounded corner shapes
+import androidx.compose.material3.* // Imports Material 3 design components
+import androidx.compose.runtime.* // Imports Compose runtime state management functions
+import androidx.compose.ui.Alignment // Alignment configuration for layouts
+import androidx.compose.ui.Modifier // Modifier to decorate UI elements
+import androidx.compose.ui.geometry.Offset // 2D coordinate representation
+import androidx.compose.ui.graphics.Brush // Gradient brush definitions
+import androidx.compose.ui.graphics.Color // Color representation class
+import androidx.compose.ui.res.painterResource // Loads image/drawable resources
+import androidx.compose.ui.text.font.FontWeight // Font weight specifications
+import androidx.compose.ui.tooling.preview.Preview // Enables Android Studio Compose Previews
+import androidx.compose.ui.unit.dp // Density-independent pixel unit
+import androidx.compose.ui.unit.sp // Scaled pixel unit for text
+import com.example.example.ui.theme.ExampleTheme // Project theme wrapper
+import kotlin.math.PI // Mathematical constant Pi
+import kotlin.math.cos // Cosine function
+import kotlin.math.sin // Sine function
+import kotlin.random.Random // Random number generator for particles
 
-class VoiceDetect : ComponentActivity() {
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
-        setContent {
-            ExampleTheme {
-                var currentScreen by remember { mutableStateOf("chat") }
+class VoiceDetect : ComponentActivity() { // Main activity class for voice detection screen
+    override fun onCreate(savedInstanceState: Bundle?) { // Activity lifecycle onCreate callback
+        super.onCreate(savedInstanceState) // Calls superclass onCreate
+        enableEdgeToEdge() // Enables edge-to-edge drawing
+        setContent { // Sets the Compose UI content view
+            ExampleTheme { // Applies the Material 3 app theme
+                var currentScreen by remember { mutableStateOf("chat") } // State tracking current active screen ("chat" or "voice")
 
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    if (currentScreen == "chat") {
-                        UserChatboxScreen(
-                            modifier = Modifier.padding(innerPadding),
-                            onOpenVoiceScreen = { currentScreen = "voice" }
+                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding -> // Root scaffold matching screen dimensions
+                    if (currentScreen == "chat") { // Conditional check for chat screen
+                        UserChatboxScreen( // Renders chatbox interface
+                            modifier = Modifier.padding(innerPadding), // Applies scaffold inner padding
+                            onOpenVoiceScreen = { currentScreen = "voice" } // Callback to switch to voice screen
                         )
-                    } else {
-                        VoiceScreen(
-                            modifier = Modifier.padding(innerPadding),
-                            onClose = { currentScreen = "chat" }
+                    } else { // Otherwise renders voice detect screen
+                        VoiceScreen( // Renders voice atom particle screen
+                            modifier = Modifier.padding(innerPadding), // Applies scaffold inner padding
+                            onClose = { currentScreen = "chat" } // Callback to return to chat screen
                         )
                     }
                 }
@@ -55,48 +55,46 @@ class VoiceDetect : ComponentActivity() {
     }
 }
 
-enum class VoiceState {
-    Listening,
-    Speaking
+enum class VoiceState { // Enum representing assistant voice states
+    Listening, // Resting / waiting state
+    Speaking // Active voice wave state
 }
 
-private data class Particle(
-    val initialAngle: Float,
-    val initialRadiusRatio: Float,
-    val sizeDp: Float,
-    val alpha: Float,
-    val speed: Float,
-    val radialOffsetPhase: Float,
-    val color: Color
+private data class Particle( // Data model representing an individual glowing atom particle
+    val initialAngle: Float, // Starting angle in radians
+    val initialRadiusRatio: Float, // Initial radius positioning ratio
+    val sizeDp: Float, // Radius size in density-independent pixels
+    val alpha: Float, // Transparency opacity level
+    val speed: Float, // Orbital movement speed multiplier
+    val radialOffsetPhase: Float, // Wave displacement phase offset
+    val color: Color // Particle color tint
 )
 
 @Composable
-fun VoiceScreen(
-    modifier: Modifier = Modifier,
-    onClose: () -> Unit = {}
+fun VoiceScreen( // Composable function for the voice detection screen
+    modifier: Modifier = Modifier, // Modifier for layout customization
+    onClose: () -> Unit = {} // Callback invoked when close button is clicked
 ) {
-    var voiceState by remember { mutableStateOf(VoiceState.Speaking) }
+    var voiceState by remember { mutableStateOf(VoiceState.Speaking) } // State for voice state (Speaking vs Listening)
 
-    // Monotonically increasing time in seconds (seamless animation)
-    var elapsedSeconds by remember { mutableFloatStateOf(0f) }
+    var elapsedSeconds by remember { mutableFloatStateOf(0f) } // Monotonically increasing time tracker
 
-    LaunchedEffect(Unit) {
-        var lastTimeNanos = 0L
-        while (true) {
-            withFrameNanos { frameTimeNanos ->
-                if (lastTimeNanos != 0L) {
-                    val deltaSeconds = (frameTimeNanos - lastTimeNanos) / 1_000_000_000f
-                    elapsedSeconds += deltaSeconds
+    LaunchedEffect(Unit) { // Coroutine launched once to drive frame clock
+        var lastTimeNanos = 0L // Stores previous frame timestamp in nanoseconds
+        while (true) { // Infinite animation loop
+            withFrameNanos { frameTimeNanos -> // Receives exact vsync frame timestamp
+                if (lastTimeNanos != 0L) { // Checks if previous frame exists
+                    val deltaSeconds = (frameTimeNanos - lastTimeNanos) / 1_000_000_000f // Calculates elapsed delta in seconds
+                    elapsedSeconds += deltaSeconds // Accumulates total elapsed time
                 }
-                lastTimeNanos = frameTimeNanos
+                lastTimeNanos = frameTimeNanos // Updates last frame timestamp
             }
         }
     }
 
-    // Dynamic simulated voice amplitude
-    val voicePulse = (sin(elapsedSeconds * 4.5f) + 1f) / 2f
-    val targetAmplitude = if (voiceState == VoiceState.Speaking) (0.35f + 0.60f * voicePulse) else 0.05f
-    val animatedAmplitude by animateFloatAsState(
+    val voicePulse = (sin(elapsedSeconds * 4.5f) + 1f) / 2f // Generates smooth oscillating pulse factor
+    val targetAmplitude = if (voiceState == VoiceState.Speaking) (0.35f + 0.60f * voicePulse) else 0.05f // Determines target wave amplitude
+    val animatedAmplitude by animateFloatAsState( // Animates amplitude changes with spring physics
         targetValue = targetAmplitude,
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioMediumBouncy,
@@ -105,30 +103,27 @@ fun VoiceScreen(
         label = "catchVoiceAmplitude"
     )
 
-    // Smooth transition for particle speed multiplier between Speaking and Listening
-    val animatedSpeedMult by animateFloatAsState(
+    val animatedSpeedMult by animateFloatAsState( // Animates particle speed transition between states
         targetValue = if (voiceState == VoiceState.Speaking) 0.60f else 0.12f,
         animationSpec = tween(600),
         label = "speedMult"
     )
 
-    // Radial glow color transition for light theme
-    val glowColorCenter by animateColorAsState(
+    val glowColorCenter by animateColorAsState( // Animates center radial glow color
         targetValue = if (voiceState == VoiceState.Speaking) Color(0x66B4CBEF) else Color(0x33B4CBEF),
         animationSpec = tween(500),
         label = "glowCenter"
     )
 
-    val glowColorOuter by animateColorAsState(
+    val glowColorOuter by animateColorAsState( // Animates outer radial glow color
         targetValue = if (voiceState == VoiceState.Speaking) Color(0x33DBE8FA) else Color(0x10DBE8FA),
         animationSpec = tween(500),
         label = "glowOuter"
     )
 
-    // Pre-generate 8500 dense blue particles tailored for light background and fluid wave animation
-    val particles = remember {
-        val random = Random(42)
-        val particleColors = listOf(
+    val particles = remember { // Pre-generates particle collection stored across recompositions
+        val random = Random(42) // Fixed random seed for deterministic particle layout
+        val particleColors = listOf( // Palette of blue and white atom color shades
             Color(0xFF2563EB),
             Color(0xFF3B82F6),
             Color(0xFF4F7DCC),
@@ -136,7 +131,7 @@ fun VoiceScreen(
             Color(0xFF7EA5E6),
             Color(0xFF93C5FD)
         )
-        List(8500) {
+        List(8500) { // Generates 8500 glowing atom particles
             Particle(
                 initialAngle = random.nextFloat() * (2 * PI).toFloat(),
                 initialRadiusRatio = random.nextFloat(),
@@ -149,20 +144,18 @@ fun VoiceScreen(
         }
     }
 
-    Box(
+    Box( // Root container box filling available space with light background
         modifier = modifier
             .fillMaxSize()
             .background(Color(0xFFF4F7FC))
     ) {
-        // 1. Top Header Bar with Title and Close "X" Button in Right Corner
-        Box(
+        Box( // Top header container with status bar padding
             modifier = Modifier
                 .fillMaxWidth()
                 .statusBarsPadding()
                 .padding(horizontal = 24.dp, vertical = 16.dp)
         ) {
-            // Centered Title
-            Text(
+            Text( // Centered title text ("Voice Detect")
                 text = "Voice Detect",
                 fontSize = 17.sp,
                 fontWeight = FontWeight.Bold,
@@ -171,15 +164,14 @@ fun VoiceScreen(
                 modifier = Modifier.align(Alignment.Center)
             )
 
-            // Top-Right Corner Close "X" Button
-            IconButton(
+            IconButton( // Top-right close button
                 onClick = onClose,
                 modifier = Modifier
                     .align(Alignment.CenterEnd)
                     .size(42.dp)
                     .background(Color(0xFFEFF4FA), RoundedCornerShape(12.dp))
             ) {
-                Icon(
+                Icon( // Close icon drawable
                     painter = painterResource(id = R.drawable.closeicon),
                     contentDescription = "Close",
                     tint = Color.Unspecified,
@@ -188,21 +180,19 @@ fun VoiceScreen(
             }
         }
 
-        // 2. Central Particle Sphere & Status Text
-        Box(
+        Box( // Center container hosting the particle atom canvas and status text
             contentAlignment = Alignment.Center,
             modifier = Modifier
                 .align(Alignment.Center)
                 .size(350.dp)
         ) {
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val center = Offset(size.width / 2f, size.height / 2f)
-                val maxRadius = size.minDimension / 2f
-                val innerRadius = maxRadius * 0.42f
-                val outerRadius = maxRadius * 0.95f
+            Canvas(modifier = Modifier.fillMaxSize()) { // Custom drawing canvas for particles and glow
+                val center = Offset(size.width / 2f, size.height / 2f) // Center coordinate of canvas
+                val maxRadius = size.minDimension / 2f // Maximum radius boundary
+                val innerRadius = maxRadius * 0.42f // Inner radius boundary for particle field
+                val outerRadius = maxRadius * 0.95f // Outer radius boundary for particle field
 
-                // Soft Ambient Radial Glow Backdrop for light theme
-                drawCircle(
+                drawCircle( // Draws soft ambient radial glow backdrop
                     brush = Brush.radialGradient(
                         colors = listOf(
                             glowColorCenter,
@@ -216,26 +206,23 @@ fun VoiceScreen(
                     center = center
                 )
 
-                // Render Fluid Sound-Reactive 3D Wave Particle Animation
-                particles.forEach { p ->
-                    val angle = p.initialAngle + (elapsedSeconds * p.speed * animatedSpeedMult)
-                    
-                    // Multi-frequency harmonic wave undulations (fluid wave flow)
-                    val harmonicWave1 = sin(angle * 3f + elapsedSeconds * 3.5f + p.radialOffsetPhase)
-                    val harmonicWave2 = cos(angle * 5f - elapsedSeconds * 2.2f)
-                    val harmonicWave3 = sin(angle * 8f + elapsedSeconds * 1.8f)
-                    val combinedWave = (harmonicWave1 + harmonicWave2 * 0.4f + harmonicWave3 * 0.2f) * (22.dp.toPx() * animatedAmplitude)
-                    
-                    // Simulated 3D Depth layering perspective
-                    val zDepth = sin(angle * 2f + elapsedSeconds * p.speed * 0.5f)
-                    val depthScale = 0.82f + 0.36f * ((zDepth + 1f) / 2f)
+                particles.forEach { p -> // Iterates through each of the 8500 atom particles
+                    val angle = p.initialAngle + (elapsedSeconds * p.speed * animatedSpeedMult) // Calculates current orbital angle
 
-                    val baseRadius = innerRadius + (outerRadius - innerRadius) * p.initialRadiusRatio
-                    val r = (baseRadius + combinedWave) * (if (voiceState == VoiceState.Speaking) 1.05f else 0.88f)
-                    val x = center.x + r * cos(angle)
-                    val y = center.y + r * sin(angle)
+                    val harmonicWave1 = sin(angle * 3f + elapsedSeconds * 3.5f + p.radialOffsetPhase) // First harmonic wave component
+                    val harmonicWave2 = cos(angle * 5f - elapsedSeconds * 2.2f) // Second harmonic wave component
+                    val harmonicWave3 = sin(angle * 8f + elapsedSeconds * 1.8f) // Third harmonic wave component
+                    val combinedWave = (harmonicWave1 + harmonicWave2 * 0.4f + harmonicWave3 * 0.2f) * (22.dp.toPx() * animatedAmplitude) // Combined sound-reactive wave offset
 
-                    drawCircle(
+                    val zDepth = sin(angle * 2f + elapsedSeconds * p.speed * 0.5f) // Simulated Z-depth rotation coordinate
+                    val depthScale = 0.82f + 0.36f * ((zDepth + 1f) / 2f) // Depth perspective scale factor
+
+                    val baseRadius = innerRadius + (outerRadius - innerRadius) * p.initialRadiusRatio // Base radius positioning
+                    val r = (baseRadius + combinedWave) * (if (voiceState == VoiceState.Speaking) 1.05f else 0.88f) // Final calculated radius
+                    val x = center.x + r * cos(angle) // X coordinate on canvas
+                    val y = center.y + r * sin(angle) // Y coordinate on canvas
+
+                    drawCircle( // Draws individual glowing atom particle circle
                         color = p.color.copy(alpha = (p.alpha * depthScale).coerceIn(0f, 1f)),
                         radius = (p.sizeDp.dp.toPx() * depthScale),
                         center = Offset(x, y)
@@ -243,8 +230,7 @@ fun VoiceScreen(
                 }
             }
 
-            // Center Status Text (No Subtext)
-            Text(
+            Text( // Center status text ("Speaking" or "Listening")
                 text = if (voiceState == VoiceState.Speaking) "Speaking" else "Listening",
                 fontSize = 22.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -252,8 +238,7 @@ fun VoiceScreen(
             )
         }
 
-        // 3. Bottom Action Button & Label
-        Column(
+        Column( // Bottom control section container
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
@@ -261,7 +246,7 @@ fun VoiceScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            IconButton(
+            IconButton( // Action toggle button for pause/speak
                 onClick = {
                     voiceState = if (voiceState == VoiceState.Speaking) VoiceState.Listening else VoiceState.Speaking
                 },
@@ -269,7 +254,7 @@ fun VoiceScreen(
                     .size(64.dp)
                     .background(Color(0xFF2558D8), CircleShape)
             ) {
-                Icon(
+                Icon( // Action button icon drawable (pauseicon or microphone)
                     painter = painterResource(
                         id = if (voiceState == VoiceState.Speaking) R.drawable.pauseicon else R.drawable.microphone
                     ),
@@ -279,7 +264,7 @@ fun VoiceScreen(
                 )
             }
 
-            Text(
+            Text( // Action button text label ("Pause" or "Speak")
                 text = if (voiceState == VoiceState.Speaking) "Pause" else "Speak",
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Medium,
@@ -289,10 +274,10 @@ fun VoiceScreen(
     }
 }
 
-@Preview(showBackground = true)
+@Preview(showBackground = true) // Android Studio preview annotation
 @Composable
-fun VoiceScreenPreview() {
-    ExampleTheme {
-        VoiceScreen()
+fun VoiceScreenPreview() { // Preview composable function
+    ExampleTheme { // Applies theme to preview
+        VoiceScreen() // Renders VoiceScreen preview
     }
 }
